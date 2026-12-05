@@ -2,7 +2,7 @@
 
 Tyr is a C++ game engine for Windows (Direct3D 11, Dear ImGui editor) built for large open-world
 games. This guide describes everything the engine can do today and how to do it. It ships next to the editor
-(`<engine>/bin/docs/TyrEngine.md`) and inside the `tyr-engine` skill. Engine version: 0.0.2.
+(`<engine>/bin/docs/TyrEngine.md`) and inside the `tyr-engine` skill. Engine version: 0.0.4.
 
 **Not built yet** (don't pretend otherwise; say so and suggest the roadmap): lighting and shadows (lights are
 data only and the viewport uses a simple fixed shading), physics and collision (only `Scene::Raycast` against
@@ -90,6 +90,40 @@ Directional Light, Point Light, Spot Light, Area Light`.
   metallic, roughness, emissive + intensity, tiling, offset, alpha cutoff and the type-specific values.
   Imported materials are **shared** by every mesh that uses them: copy first (Inspector "New", or MCP
   `set_material unique=true`) to change one object only. Scene-local materials are saved inside the scene.
+  Every color (materials, lights, sky) is picked in sRGB, as the color pickers show it; lighting runs in linear.
+
+### Lighting and rendering
+
+- **Pipeline**: linear HDR (4x MSAA, RGBA16F) → tonemapped to the screen. Window > Lighting (or MCP `lighting`)
+  holds the scene's settings, saved with the scene: procedural sky (zenith / horizon / ground colors, intensity;
+  also the background), Ambient (how much the sky lights surfaces), Exposure (EV) and the tonemapper (ACES filmic,
+  AgX, PBR Neutral, None). Debug view "Light count" shows how many lights touch each pixel.
+- **Shading**: physically based (GGX + Smith + Schlick, Lambert diffuse) for every material type: metallic and
+  specular workflows, Blinn-Phong/Lambert mapped onto it, Toon (bands = toon steps), Glass (IOR Fresnel), Clear
+  Coat (second smooth layer), Cloth (sheen), Subsurface (wrapped, tinted diffuse), Anisotropic (stretched highlight).
+  Sky light = hemisphere diffuse + reflections of the sky (split-sum). Occlusion maps darken the sky light.
+- **Normal maps**: OpenGL convention (+Y = up in the image, as Blender/Substance/glTF export). No tangents needed
+  (derived per pixel). **Height maps** (white = high) add parallax occlusion: set the material's height scale
+  (UV units, ~0.02–0.08).
+- **Lights** (entity components): Directional (up to 4; the first is also the sun in the sky), Point, Spot (spot
+  angle = full cone), Area (rectangle of Size along the entity's right/up axes, emitting along its forward axis;
+  physically based via linearly transformed cosines). Intensity 1 = a white surface facing the light at 1 m shows
+  its own color; Range fades the light smoothly to zero. Point/spot/area lights are clustered (16x9x24 froxels), so
+  hundreds of them stay cheap: 300 point lights at 1080p cost ~4 ms on an RTX 4050 Laptop GPU.
+- **Shadows**: the sun (first directional light with Shadows on) has 4 stable cascades up to Shadow Distance
+  (Window > Lighting: distance, 1024/2048/4096 resolution, Softness). Penumbras are contact-hardening: sharp where
+  an object touches the ground, softer further away. Point, spot and area lights with Shadows on share a 4096
+  shadow atlas (512px tiles; a point light uses 6), handed each frame to the visible lights nearest the camera, so
+  lights don't leak through walls. Entities with Cast Shadows off are skipped; transparent and glass don't cast.
+- **Reflection probes** (GameObject > Reflection Probe, or a component): a box (Size) whose surroundings are
+  captured into a prefiltered cubemap. Inside the box, surfaces reflect it (box-projected, so walls line up) and
+  take their ambient light from it: use one per room or interior, else metals indoors reflect only the sky. Probes
+  bake when added, moved or resized; "Bake Now" (Inspector) re-captures after the room changed. Up to 8 per scene.
+- **Quality**: specular anti-aliasing (no sparkling highlights), each MSAA sample tonemapped before averaging (clean
+  edges against very bright light), alpha-to-coverage + mip-preserved alpha for Cutout materials (fences and foliage
+  stay solid at a distance), glass refracts the scene behind it, dithered output (no banding).
+- **GPU**: the editor and games pick the high-performance GPU on laptops. `screenshot measure_gpu=N` reports the
+  average GPU time of N frames; Window > Lighting shows the Scene/Game view GPU time.
 
 ## 5. C++ scripting (`tyr::`)
 
@@ -205,6 +239,7 @@ between frames, so the editor can stay in the background or minimized.
 | `screenshot` | `view`: game, scene, orbit (yaw/pitch/distance around `target_entity`, or `position`+`look_at`), editor (whole UI). Rendered offscreen. Use it to check visual work. |
 | `compile_scripts` | Compile and load scripts; returns errors with file:line. |
 | `build_game` | Cook + encrypt + package; `save_first`, `run`. |
+| `lighting` | Scene lighting settings (sky, ambient, exposure, tonemapper) and the debug view; no arguments = read. |
 | `get_console` | Recent log lines; `level`, `contains`. |
 | `create_script` | New script class from the template; then edit it with file tools. |
 | `visual_script_nodes` | Node catalog for graphs (types, pins, enums); `filter` to narrow. Always current with the API. |
