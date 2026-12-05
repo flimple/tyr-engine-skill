@@ -1,0 +1,42 @@
+---
+name: tyr-engine
+description: Work on a game project made with the Tyr Engine (C++ engine with a Dear ImGui editor; project file *.tyr or *.dagaz, an Assets/ folder, a "tyr" MCP server). Use for anything in such a project - building or changing scenes, placing models, materials, C++ gameplay scripts (tyr:: API), Play-mode testing, screenshots, game builds - and when the user asks what the engine can do or how to do something in it.
+---
+
+# Tyr Engine
+
+You are working inside a Tyr Engine project. The full engine guide is `reference.md` next to this file (also
+shipped with the engine as `bin/docs/TyrEngine.md`). Read the section you need before doing something you haven't
+done in this project yet; it lists every feature, every MCP tool and the scripting API.
+
+## How to work
+
+1. **Orient.** Read `.claude/tyr/PROGRESS.md` (where work stands) if it isn't already in context. Call the
+   `tyr` MCP tool `get_editor_state`, then `list_entities` (narrow it with `name_contains` / `root`). If the `tyr`
+   tools are missing, the editor isn't running with this project open: say so and work on files only.
+2. **Change the scene through the editor, not the files.** Use `create_entity`, `instantiate_model`,
+   `update_entity`, `set_material`, `delete_entities`... Never hand-edit an open `.dscene`. Every tool edit is an
+   undo step the user can revert.
+3. **Write gameplay as C++ scripts.** `create_script`, edit the `.cpp` with your file tools (`#include <Tyr/Tyr.h>`,
+   `using namespace tyr;`, `TYR_SCRIPT(Class)`), `compile_scripts`, fix every error, attach with `update_entity
+   add_scripts`, expose tunables with `Field(...)`.
+4. **Verify what you built.** Visual work: `screenshot` (`view=orbit target_entity=<id>`, or `view=game`). Behaviour:
+   `play` → `advance_time` → `screenshot` / `get_console` → `play action=stop`. A script crash is reported with
+   file:line and stops only that script: fix it and run again.
+5. **Keep the user's work safe.** `save_scene` when the result should be kept. Never `open_scene`/`new_scene` with
+   `discard_unsaved=true` unless the user said so. Ask before `build_game` (it takes a while).
+6. **Record progress.** At the end of every turn that changed something, update `.claude/tyr/PROGRESS.md`:
+   - **Done**: what changed this turn (files, entities by name, scene saved or not)
+   - **Working on**: the current goal and exactly where you were (file:line, entity, scene)
+   - **Next**: the next concrete steps, open questions, known problems
+   Keep it short (replace stale lines instead of appending forever). The editor's Stop hook asks for it if you skip it.
+
+## Limits to be honest about
+
+No lighting/shadows (lights are data only), no physics beyond `Scene::Raycast`, no audio, UI, particles, terrain
+or navigation yet. Don't fake them; name the gap and point to `ROADMAP.md`.
+
+## Style
+
+Smallest change that fully works (the Ponytail plugin is recommended for Tyr projects). C++20. Meaningful entity
+names. Report what you did, what you verified, and what you skipped.
