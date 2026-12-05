@@ -97,7 +97,11 @@ Directional Light, Point Light, Spot Light, Area Light`.
 - **Pipeline**: linear HDR (4x MSAA, RGBA16F) → tonemapped to the screen. Window > Lighting (or MCP `lighting`)
   holds the scene's settings, saved with the scene: procedural sky (zenith / horizon / ground colors, intensity;
   also the background), Ambient (how much the sky lights surfaces), Exposure (EV) and the tonemapper (ACES filmic,
-  AgX, PBR Neutral, None). Debug view "Light count" shows how many lights touch each pixel.
+  AgX, PBR Neutral, None). Debug views: "Light count" (lights touching each pixel), "Shadow cascades" (red, green,
+  blue, yellow = sun cascade 1-4; gray = past the shadow distance).
+- **Shipped games** check their content: every pak entry is verified in the background at start, and any modified or
+  damaged data stops the game with a clear message. Reflection probes re-bake by themselves in the editor once the
+  scene around them stops changing (Inspector "Bake Now" forces it); in Play and in games they bake on load.
 - **Shading**: physically based (GGX + Smith + Schlick, Lambert diffuse) for every material type: metallic and
   specular workflows, Blinn-Phong/Lambert mapped onto it, Toon (bands = toon steps), Glass (IOR Fresnel), Clear
   Coat (second smooth layer), Cloth (sheen), Subsurface (wrapped, tinted diffuse), Anisotropic (stretched highlight).
