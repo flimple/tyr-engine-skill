@@ -2,7 +2,7 @@
 
 Tyr is a C++ game engine for Windows (Direct3D 11, Dear ImGui editor) built for large open-world
 games. This guide describes everything the engine can do today and how to do it. It ships next to the editor
-(`<engine>/bin/docs/TyrEngine.md`) and inside the `tyr-engine` skill. Engine version: 0.0.6.
+(`<engine>/bin/docs/TyrEngine.md`) and inside the `tyr-engine` skill. Engine version: 0.0.7.
 
 **Not built yet** (don't pretend otherwise; say so and suggest the roadmap): lighting and shadows (lights are
 data only and the viewport uses a simple fixed shading), physics and collision (only `Scene::Raycast` against
@@ -133,6 +133,16 @@ Directional Light, Point Light, Spot Light, Area Light`.
   material's **parameters** (float, color, vector, texture): pick the graph in the Inspector's material section
   (Shader Graph) and each material sets its own values, like Unity material properties. Saving a graph updates every
   material using it; the generated HLSL is stored in the scene, so shipped games don't need the graph files.
+- **Fog** (Window > Lighting > Fog, MCP `lighting fog=true ...`): volumetric height fog, densest at Base height and
+  thinning above it, lit by the sky and by the sun through its shadow maps, so light shafts (god rays) form behind
+  objects; Sun glow sets how strongly it brightens towards the sun. 32 jittered steps per pixel, dithered (no banding).
+- **High Contrast mode** (accessibility, Window > Lighting > Accessibility, MCP `lighting high_contrast=true`, or
+  `Lighting::SetHighContrast` from a game's options menu): entities with a Contrast Role (Inspector, `update_entity
+  contrast_role`, `SetContrastRole`) render in flat role colors: player yellow, allies blue, enemies red, interactive
+  light gray; children inherit their parent's role; everything else is dimmed to gray.
+- **Direct3D 12**: the renderer runs on Direct3D 11; a Direct3D 12 device is created on the same GPU for the coming
+  ray-tracing passes, and its capabilities (DXR tier, mesh shaders, VRS, shader model) are logged at startup and
+  shown in Window > Lighting and MCP `lighting` (`d3d12`).
 - **GPU**: the editor and games pick the high-performance GPU on laptops. `screenshot measure_gpu=N` reports the
   average GPU time of N frames; Window > Lighting shows the Scene/Game view GPU time.
 
@@ -174,7 +184,10 @@ API (all in namespace `tyr`):
   light component: `HasLight`, `LightColor/SetLightColor(Vec3 sRGB)`, `LightIntensity/SetLightIntensity`,
   `LightRange/SetLightRange`, `SpotAngle/SetSpotAngle` (full cone, degrees).
 - `Lighting::` the scene's lighting settings: `Exposure/SetExposure(EV)`, `SkyIntensity/SetSkyIntensity`,
-  `Ambient/SetAmbient`, `SkyColor/HorizonColor/GroundColor` and their setters (sRGB). Play-mode changes revert on Stop.
+  `Ambient/SetAmbient`, `SkyColor/HorizonColor/GroundColor` and their setters (sRGB), `FogDensity/SetFogDensity`
+  (0 = off), `FogColor/SetFogColor`, `HighContrast/SetHighContrast(bool)` (for an accessibility option in the game's
+  menu). Play-mode changes revert on Stop.
+- `Entity::ContrastRole/SetContrastRole(Role::Player | Ally | Enemy | Interactive | None)`: High Contrast coloring.
 - `Scene::Find(name)`, `Scene::Raycast(origin, dir, &dist)` (closest mesh hit).
 - `Input::KeyDown/KeyPressed/KeyReleased(Key::W)`, `MouseDown/MousePressed(MouseButton::Left)`, `MousePosition`,
   `MouseDelta`, `MouseWheel`, `MoveAxis()` (WASD/arrows as x/z in -1..1).
