@@ -25,7 +25,7 @@ done in this project yet; it lists every feature, every MCP tool and the scripti
    Custom material looks (animated, procedural, layered) are shader graphs (`.tshader`): `shader_graph_nodes` →
    `write_shader_graph` → `set_material shader_graph=... graph_params={...}`.
 4. **Verify what you built.** Visual work: `screenshot` (`view=orbit target_entity=<id>`, or `view=game`). Behaviour:
-   `play` → `advance_time` → `screenshot` / `get_console` → `play action=stop`. A script crash is reported with
+   `play` → `advance_time` (`press=["Space"]` / `hold=["W"]` to test input) → `screenshot` / `get_console` → `play action=stop`. A script crash is reported with
    file:line and stops only that script: fix it and run again.
 5. **Keep the user's work safe.** `save_scene` when the result should be kept. Never `open_scene`/`new_scene` with
    `discard_unsaved=true` unless the user said so. Ask before `build_game` (it takes a while).

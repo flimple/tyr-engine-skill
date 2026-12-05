@@ -2,7 +2,7 @@
 
 Tyr is a C++ game engine for Windows (Direct3D 11, Dear ImGui editor) built for large open-world
 games. This guide describes everything the engine can do today and how to do it. It ships next to the editor
-(`<engine>/bin/docs/TyrEngine.md`) and inside the `tyr-engine` skill. Engine version: 0.0.7.
+(`<engine>/bin/docs/TyrEngine.md`) and inside the `tyr-engine` skill. Engine version: 0.0.8.
 
 **Not built yet** (don't pretend otherwise; say so and suggest the roadmap): lighting and shadows (lights are
 data only and the viewport uses a simple fixed shading), physics and collision (only `Scene::Raycast` against
@@ -99,6 +99,11 @@ Directional Light, Point Light, Spot Light, Area Light`.
   also the background), Ambient (how much the sky lights surfaces), Exposure (EV) and the tonemapper (ACES filmic,
   AgX, PBR Neutral, None). Debug views: "Light count" (lights touching each pixel), "Shadow cascades" (red, green,
   blue, yellow = sun cascade 1-4; gray = past the shadow distance).
+- **Temporal AA** (Window > Lighting > Temporal AA, MCP `lighting taa`, `Lighting::SetTemporalAA`; on by default):
+  every frame is shifted by a sub-pixel amount and blended with the reprojected earlier frames, on top of 4x MSAA.
+  Wires, foliage and distant edges stay solid instead of breaking into dots, and the noise of soft shadows and fog
+  averages out. Moving objects keep no trails (history from another surface is dropped by a depth test); very thin
+  detail in fast motion fades toward its true coverage. Cost ~0.4 ms at 1080p on an RTX 4050 Laptop GPU.
 - **Shipped games** check their content: every pak entry is verified in the background at start, and any modified or
   damaged data stops the game with a clear message. Reflection probes re-bake by themselves in the editor once the
   scene around them stops changing (Inspector "Bake Now" forces it); in Play and in games they bake on load.
@@ -113,12 +118,14 @@ Directional Light, Point Light, Spot Light, Area Light`.
   angle = full cone), Area (rectangle of Size along the entity's right/up axes, emitting along its forward axis;
   physically based via linearly transformed cosines). Intensity 1 = a white surface facing the light at 1 m shows
   its own color; Range fades the light smoothly to zero. Point/spot/area lights are clustered (16x9x24 froxels), so
-  hundreds of them stay cheap: 300 point lights at 1080p cost ~4 ms on an RTX 4050 Laptop GPU.
+  hundreds of them stay cheap: 304 point lights at 1080p cost ~4.4 ms (whole frame, TAA on) on an RTX 4050 Laptop GPU.
 - **Shadows**: the sun (first directional light with Shadows on) has 4 stable cascades up to Shadow Distance
   (Window > Lighting: distance, 1024/2048/4096 resolution, Softness). Penumbras are contact-hardening: sharp where
   an object touches the ground, softer further away. Point, spot and area lights with Shadows on share a 4096
-  shadow atlas (512px tiles; a point light uses 6), handed each frame to the visible lights nearest the camera, so
-  lights don't leak through walls. Entities with Cast Shadows off are skipped; transparent and glass don't cast.
+  shadow atlas (64 tiles of 512px; a point light uses 6, spot and area 1), handed each frame to the visible lights
+  nearest the camera, so lights don't leak through walls; the rest are lit without shadows (MCP `screenshot
+  measure_gpu` reports the split). Area-light shadows soften with the emitter's size: a small panel casts crisp
+  shadows, a large one wide soft penumbras, both sharp where the blocker touches. Entities with Cast Shadows off are skipped; transparent and glass don't cast.
 - **Reflection probes** (GameObject > Reflection Probe, or a component): a box (Size) whose surroundings are
   captured into a prefiltered cubemap. Inside the box, surfaces reflect it (box-projected, so walls line up) and
   take their ambient light from it: use one per room or interior, else metals indoors reflect only the sky. Probes
@@ -193,7 +200,7 @@ API (all in namespace `tyr`):
 - `Lighting::` the scene's lighting settings: `Exposure/SetExposure(EV)`, `SkyIntensity/SetSkyIntensity`,
   `Ambient/SetAmbient`, `SkyColor/HorizonColor/GroundColor` and their setters (sRGB), `FogDensity/SetFogDensity`
   (0 = off), `FogColor/SetFogColor`, `HighContrast/SetHighContrast(bool)` (for an accessibility option in the game's
-  menu). Play-mode changes revert on Stop.
+  menu), `TemporalAA/SetTemporalAA(bool)` (graphics option). Play-mode changes revert on Stop.
 - `Entity::ContrastRole/SetContrastRole(Role::Player | Ally | Enemy | Interactive | None)`: High Contrast coloring.
 - `Scene::Find(name)`, `Scene::Raycast(origin, dir, &dist)` (closest mesh hit).
 - `Input::KeyDown/KeyPressed/KeyReleased(Key::W)`, `MouseDown/MousePressed(MouseButton::Left)`, `MousePosition`,
@@ -272,11 +279,11 @@ between frames, so the editor can stay in the background or minimized.
 | `delete_entities`, `duplicate_entity`, `select_entity` | |
 | `undo` | Undo/redo steps (yours and the user's). |
 | `save_scene`, `open_scene`, `new_scene` | Never discard unsaved work without `discard_unsaved=true` and the user's agreement. |
-| `play` (`play/stop/pause/resume`), `advance_time` | Run and step the game deterministically, even minimized. |
-| `screenshot` | `view`: game, scene, orbit (yaw/pitch/distance around `target_entity`, or `position`+`look_at`), editor (whole UI). Rendered offscreen. Use it to check visual work. |
+| `play` (`play/stop/pause/resume`), `advance_time` | Run and step the game deterministically, even minimized. `advance_time press=["Space"]` presses keys on the first frame, `hold=["W"]` holds them for the whole step: test input handling. |
+| `screenshot` | `view`: game, scene, orbit (yaw/pitch/distance around `target_entity`, or `position`+`look_at`), editor (whole UI). Rendered offscreen. Use it to check visual work. With temporal AA, `taa_frames` (default 16) frames converge first. `measure_gpu=N` times N frames (median/p95, light and shadow counts); `measure_motion=orbit|lights` moves things meanwhile; `image_after_motion=true` returns that run's last frame (ghosting check). |
 | `compile_scripts` | Compile and load scripts; returns errors with file:line. |
 | `build_game` | Cook + encrypt + package; `save_first`, `run`. |
-| `lighting` | Scene lighting settings (sky, ambient, exposure, tonemapper) and the debug view; no arguments = read. |
+| `lighting` | Scene lighting settings (sky, ambient, exposure, tonemapper, fog, shadows, `taa`, high contrast) and the debug view; no arguments = read. |
 | `get_console` | Recent log lines; `level`, `contains`. |
 | `create_script` | New script class from the template; then edit it with file tools. |
 | `visual_script_nodes` | Node catalog for graphs (types, pins, enums); `filter` to narrow. Always current with the API. |
