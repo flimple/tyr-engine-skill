@@ -143,8 +143,11 @@ Directional Light, Point Light, Spot Light, Area Light`.
 - **Direct3D 12**: the renderer runs on Direct3D 11; a Direct3D 12 device is created on the same GPU for the coming
   ray-tracing passes, and its capabilities (DXR tier, mesh shaders, VRS, shader model) are logged at startup and
   shown in Window > Lighting and MCP `lighting` (`d3d12`).
-- **GPU**: the editor and games pick the high-performance GPU on laptops. `screenshot measure_gpu=N` reports the
-  average GPU time of N frames; Window > Lighting shows the Scene/Game view GPU time.
+- **GPU**: the editor and games pick the high-performance GPU on laptops. `screenshot measure_gpu=N` times N frames
+  of the whole GPU frame (median, p95, min, max) and lists the lights: visible, shadowed, atlas tiles, dropped by the
+  shadow atlas, cluster overflows; `measure_motion=orbit|lights` moves the camera or the local lights during the run.
+  The shadow atlas holds 64 tiles (a point light takes 6): the nearest shadow-casting lights get them, the rest are
+  lit without shadows. Window > Lighting shows the Scene/Game view GPU time.
 
 ## 5. C++ scripting (`tyr::`)
 
