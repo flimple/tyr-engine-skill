@@ -1,6 +1,6 @@
 ---
 name: tyr-engine
-description: Work on a game project made with the Tyr Engine (C++ engine with a Dear ImGui editor; project file *.tyr or *.dagaz, an Assets/ folder, a "tyr" MCP server). Use for anything in such a project - building or changing scenes, placing models, materials, C++ gameplay scripts (tyr:: API), Play-mode testing, screenshots, game builds - and when the user asks what the engine can do or how to do something in it.
+description: Work on a game project made with the Tyr Engine (C++ engine with a Dear ImGui editor; project file *.tyr or *.dagaz, an Assets/ folder, a "tyr" MCP server). Use for anything in such a project - building or changing scenes, placing models, materials, C++ gameplay scripts (tyr:: API) and visual scripts (node graphs), Play-mode testing, screenshots, game builds - and when the user asks what the engine can do or how to do something in it.
 ---
 
 # Tyr Engine
@@ -20,6 +20,8 @@ done in this project yet; it lists every feature, every MCP tool and the scripti
 3. **Write gameplay as C++ scripts.** `create_script`, edit the `.cpp` with your file tools (`#include <Tyr/Tyr.h>`,
    `using namespace tyr;`, `TYR_SCRIPT(Class)`), `compile_scripts`, fix every error, attach with `update_entity
    add_scripts`, expose tunables with `Field(...)`.
+   Visual scripts (`.tgraph` node graphs) compile to the same kind of class: `visual_script_nodes` →
+   `write_visual_script` → `compile_scripts`. Use them when the user asks for visual scripting or works in graphs.
 4. **Verify what you built.** Visual work: `screenshot` (`view=orbit target_entity=<id>`, or `view=game`). Behaviour:
    `play` → `advance_time` → `screenshot` / `get_console` → `play action=stop`. A script crash is reported with
    file:line and stops only that script: fix it and run again.

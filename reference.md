@@ -2,7 +2,7 @@
 
 Tyr is a C++ game engine for Windows (Direct3D 11, Dear ImGui editor) built for large open-world
 games. This guide describes everything the engine can do today and how to do it. It ships next to the editor
-(`<engine>/bin/docs/TyrEngine.md`) and inside the `tyr-engine` skill. Engine version: 0.0.1.
+(`<engine>/bin/docs/TyrEngine.md`) and inside the `tyr-engine` skill. Engine version: 0.0.2.
 
 **Not built yet** (don't pretend otherwise; say so and suggest the roadmap): lighting and shadows (lights are
 data only and the viewport uses a simple fixed shading), physics and collision (only `Scene::Raycast` against
@@ -144,6 +144,30 @@ Rules and safety:
 
 Compile from a terminal: `TyrEditor.exe --compile-scripts path\to\Game.tyr` (gcc-style errors on stdout, exit code 0/1).
 
+### Visual scripting (graphs)
+
+A visual script is a node graph saved as `Assets/**/<ClassName>.tgraph` (JSON). It compiles to a C++ script class
+named after the file, together with the hand-written scripts: same speed, same crash guard, attached the same way
+(`add_scripts`), shipped the same way. Create one with Assets > New Visual Script (or right-click in Files);
+double-click it to open it in a tab next to the Scene view. Saving (Ctrl+S) recompiles.
+
+- **Nodes come from the API.** The editor reads `<Tyr/Tyr.h>`: every function in its namespaces (`Math`, `Text`,
+  `Log`, `Time`, `Input`, `Scene`, ...) and every `Entity` / `Vec3` method is a node, so anything added to the
+  API appears in graphs automatically. Functions that return nothing (or change state, or have out-parameters)
+  are flow nodes; the rest are *pure* (green) and evaluated where their result is used.
+- **Built-ins**: events On Start / On Update (dt) / On Destroy / On Key Pressed / On Key Released / While Key Held;
+  flow Branch, Sequence, For Loop (first..last inclusive), Do Once; Self; operators for float/int/bool (Add,
+  Subtract, Multiply, Divide, Less, Greater, Equal, Modulo, And, Or, Not); Make/Break Vec3, Vec3 Add/Subtract/Scale;
+  Same Entity.
+- **Variables** (float, int, bool, string, Vec3, Entity) become members; exposed float/int/bool/Vec3 ones show in
+  the Inspector like `Field(...)`. Nodes: `Var.Get:<name>` / `Var.Set:<name>`.
+- **Editing**: right-click = add node (searchable); drag from a pin = link (drop on empty space to pick a node that
+  fits); Alt+click a pin = unlink; middle/right drag = pan; wheel = zoom; Del, Ctrl+D, Ctrl+Z/Y, F = frame all.
+  The sidebar edits variables, the selected node's unlinked inputs, and lists problems.
+- **Format**: `{"variables":[{"name","type","value","exposed"}], "nodes":[{"id","type","x","y","inputs":{pin: literal}}],
+  "links":[{"from":[node,"pin"],"to":[node,"pin"]}]}`. Outputs link to inputs; data inputs and exec outputs take
+  one link. Generated C++: `Intermediate/VisualScripts/*.gen.cpp` (read it to see exactly what a graph does).
+
 ## 6. Play mode
 
 Play (Ctrl+P) snapshots the scene, runs scripts' `OnStart` then `OnUpdate` every frame; Stop restores the scene
@@ -183,6 +207,10 @@ between frames, so the editor can stay in the background or minimized.
 | `build_game` | Cook + encrypt + package; `save_first`, `run`. |
 | `get_console` | Recent log lines; `level`, `contains`. |
 | `create_script` | New script class from the template; then edit it with file tools. |
+| `visual_script_nodes` | Node catalog for graphs (types, pins, enums); `filter` to narrow. Always current with the API. |
+| `read_visual_script` | A graph's JSON, class, problems and generated C++. |
+| `write_visual_script` | Create/replace a graph (`path`, `graph`); checked first, not saved if it has problems; positions optional. |
+| `open_visual_script` | Show a graph in the editor. |
 | `import_asset` | Copy an outside file into Assets (models with dependencies); `spawn` to place it. |
 
 Never edit the open `.dscene` by hand while the editor runs: the editor would overwrite it. Use the tools, then
@@ -196,6 +224,9 @@ Never edit the open `.dscene` by hand while the editor runs: the editor would ov
 - **New gameplay behaviour**: `create_script class_name=X` → edit `Assets/Scripts/X.cpp` → `compile_scripts` (fix
   errors) → `update_entity add_scripts=["X"] script_fields={...}` → `play action=play` → `advance_time seconds=2`
   → `screenshot view=game` + `get_console` → `play action=stop`.
+- **Behaviour as a graph** (when the user wants visual scripts): `visual_script_nodes filter=…` → `write_visual_script
+  path=Assets/Scripts/X.tgraph graph={...}` (fix reported problems) → `compile_scripts` → `update_entity
+  add_scripts=["X"]` → test in Play as above → `open_visual_script` to show it.
 - **Character with animation**: `instantiate_model` → `get_entity` (root) to read `animator.clips` →
   `update_entity animator={clip:"Run", playing:true}` or `entity.PlayAnimation("Run")` from a script.
 - **Find something**: `list_entities name_contains="door"`.

@@ -24,4 +24,4 @@ git clone https://github.com/flimple/tyr-engine-skill ~/.claude/skills/tyr-engin
 
 The skill is used automatically in folders with a `*.tyr` project file.
 
-Version 0.0.1, matching the engine.
+Version 0.0.2, matching the engine.
