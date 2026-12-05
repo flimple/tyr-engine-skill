@@ -2,7 +2,7 @@
 
 Tyr is a C++ game engine for Windows (Direct3D 11, Dear ImGui editor) built for large open-world
 games. This guide describes everything the engine can do today and how to do it. It ships next to the editor
-(`<engine>/bin/docs/TyrEngine.md`) and inside the `tyr-engine` skill. Engine version: 0.0.4.
+(`<engine>/bin/docs/TyrEngine.md`) and inside the `tyr-engine` skill. Engine version: 0.0.6.
 
 **Not built yet** (don't pretend otherwise; say so and suggest the roadmap): lighting and shadows (lights are
 data only and the viewport uses a simple fixed shading), physics and collision (only `Scene::Raycast` against
@@ -122,6 +122,17 @@ Directional Light, Point Light, Spot Light, Area Light`.
 - **Quality**: specular anti-aliasing (no sparkling highlights), each MSAA sample tonemapped before averaging (clean
   edges against very bright light), alpha-to-coverage + mip-preserved alpha for Cutout materials (fences and foliage
   stay solid at a distance), glass refracts the scene behind it, dithered output (no banding).
+- **Shader graphs** (`Assets/**/*.tshader`, Assets > New Shader Graph): node graphs that drive a material's surface,
+  like Unity Shader Graph or Unreal's material editor, edited in the same graph editor as visual scripts. The
+  **Material Output** node takes Base Color, Metallic, Roughness, Normal (tangent space), Emission, Alpha and
+  Occlusion; unlinked outputs keep the material's own values, and the material's Type still picks the lighting
+  model (Standard, Toon, Unlit, ...). Nodes: inputs (UV, World Position/Normal, View Direction, Vertex Color, Time,
+  Screen Position), constants, math (Add ... Remap, Dot, Cross, Lerp, Smoothstep), Split/Combine, UV (Tiling And
+  Offset, Panner, Rotate), textures (Sample Texture 2D (sRGB color), Sample Texture 2D (Data), Sample Normal Map),
+  procedural (Gradient Noise, Voronoi, Checkerboard), effects (Fresnel, Posterize). Graph variables are the
+  material's **parameters** (float, color, vector, texture): pick the graph in the Inspector's material section
+  (Shader Graph) and each material sets its own values, like Unity material properties. Saving a graph updates every
+  material using it; the generated HLSL is stored in the scene, so shipped games don't need the graph files.
 - **GPU**: the editor and games pick the high-performance GPU on laptops. `screenshot measure_gpu=N` reports the
   average GPU time of N frames; Window > Lighting shows the Scene/Game view GPU time.
 
@@ -159,12 +170,18 @@ API (all in namespace `tyr`):
   `Scale/SetScale`, `WorldPosition/SetWorldPosition`, `Right/Up/Forward()` (world axes), `Translate`, `Rotate`,
   `LookAt(point)`, `PlayAnimation(clip)/StopAnimation/SetAnimationSpeed/AnimationTime`,
   `BlendShapeCount/BlendShapeName/SetBlendShape(name, w)/BlendShape(name)`, `SetColor(r,g,b,a)`,
-  `SetEmission(r,g,b,intensity)` (both give the entity its own material copy), `GetScript<T>()`, `AddScript("Class")`.
+  `SetEmission(r,g,b,intensity)` (both give the entity its own material copy), `GetScript<T>()`, `AddScript("Class")`,
+  light component: `HasLight`, `LightColor/SetLightColor(Vec3 sRGB)`, `LightIntensity/SetLightIntensity`,
+  `LightRange/SetLightRange`, `SpotAngle/SetSpotAngle` (full cone, degrees).
+- `Lighting::` the scene's lighting settings: `Exposure/SetExposure(EV)`, `SkyIntensity/SetSkyIntensity`,
+  `Ambient/SetAmbient`, `SkyColor/HorizonColor/GroundColor` and their setters (sRGB). Play-mode changes revert on Stop.
 - `Scene::Find(name)`, `Scene::Raycast(origin, dir, &dist)` (closest mesh hit).
 - `Input::KeyDown/KeyPressed/KeyReleased(Key::W)`, `MouseDown/MousePressed(MouseButton::Left)`, `MousePosition`,
   `MouseDelta`, `MouseWheel`, `MoveAxis()` (WASD/arrows as x/z in -1..1).
 - `Time::Delta()`, `Time::Now()`, `Time::Frame()`; `Log::Info/Warn/Error(printf-format)`.
-- `Vec3` (+ - * /, Length, Normalized, Dot, Cross, Lerp, Distance, Zero/One/Up/Right/Forward), `Math::Pi, Clamp, Lerp, Radians, Degrees`.
+- `Vec3` (+ - * /, Length, Normalized, Dot, Cross, Lerp, Distance, Zero/One/Up/Right/Forward), `Math::Pi, Clamp, Lerp,
+  Radians, Degrees, Sin, Cos, Atan2, Abs, Min, Max, Sqrt, Pow, Floor, Sign, MoveTowards, Random(lo, hi), RandomInt`.
+- `Text::FromFloat/FromInt/FromBool/FromVec3`, `Join`, `Equals`, `Contains`, `Length` (handy in visual scripts).
 
 Rules and safety:
 - Call the API only from the main thread (inside the callbacks). Calls from other threads are refused.
@@ -246,6 +263,9 @@ between frames, so the editor can stay in the background or minimized.
 | `read_visual_script` | A graph's JSON, class, problems and generated C++. |
 | `write_visual_script` | Create/replace a graph (`path`, `graph`); checked first, not saved if it has problems; positions optional. |
 | `open_visual_script` | Show a graph in the editor. |
+| `shader_graph_nodes` | Node catalog for shader graphs (pins, parameter types); `filter` to narrow. |
+| `read_shader_graph` | A shader graph's JSON, problems and generated HLSL. |
+| `write_shader_graph` | Create/replace a shader graph; checked first; materials using it update. Assign with `set_material shader_graph=... graph_params={...}`. |
 | `import_asset` | Copy an outside file into Assets (models with dependencies); `spawn` to place it. |
 
 Never edit the open `.dscene` by hand while the editor runs: the editor would overwrite it. Use the tools, then
@@ -259,6 +279,9 @@ Never edit the open `.dscene` by hand while the editor runs: the editor would ov
 - **New gameplay behaviour**: `create_script class_name=X` → edit `Assets/Scripts/X.cpp` → `compile_scripts` (fix
   errors) → `update_entity add_scripts=["X"] script_fields={...}` → `play action=play` → `advance_time seconds=2`
   → `screenshot view=game` + `get_console` → `play action=stop`.
+- **Custom surface** (water, force field, dissolve, scrolling lava): `shader_graph_nodes` → `write_shader_graph
+  path=Assets/Shaders/X.tshader graph={...}` → `set_material id=<entity> unique=true shader_graph=Assets/Shaders/X.tshader
+  graph_params={...}` → `screenshot` to check.
 - **Behaviour as a graph** (when the user wants visual scripts): `visual_script_nodes filter=…` → `write_visual_script
   path=Assets/Scripts/X.tgraph graph={...}` (fix reported problems) → `compile_scripts` → `update_entity
   add_scripts=["X"]` → test in Play as above → `open_visual_script` to show it.

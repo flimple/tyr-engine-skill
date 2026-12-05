@@ -22,6 +22,8 @@ done in this project yet; it lists every feature, every MCP tool and the scripti
    add_scripts`, expose tunables with `Field(...)`.
    Visual scripts (`.tgraph` node graphs) compile to the same kind of class: `visual_script_nodes` →
    `write_visual_script` → `compile_scripts`. Use them when the user asks for visual scripting or works in graphs.
+   Custom material looks (animated, procedural, layered) are shader graphs (`.tshader`): `shader_graph_nodes` →
+   `write_shader_graph` → `set_material shader_graph=... graph_params={...}`.
 4. **Verify what you built.** Visual work: `screenshot` (`view=orbit target_entity=<id>`, or `view=game`). Behaviour:
    `play` → `advance_time` → `screenshot` / `get_console` → `play action=stop`. A script crash is reported with
    file:line and stops only that script: fix it and run again.
