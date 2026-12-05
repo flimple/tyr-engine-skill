@@ -24,6 +24,11 @@ done in this project yet; it lists every feature, every MCP tool and the scripti
    `write_visual_script` → `compile_scripts`. Use them when the user asks for visual scripting or works in graphs.
    Custom material looks (animated, procedural, layered) are shader graphs (`.tshader`): `shader_graph_nodes` →
    `write_shader_graph` → `set_material shader_graph=... graph_params={...}`.
+   **Model 3D meshes yourself** when no model file fits: `create_mesh` (vertices + triangles, or from a primitive) →
+   `read_mesh` to find vertex/triangle indices (`box`, `facing`) → `edit_mesh` (extrude, transform, subdivide, ...) →
+   `screenshot mode=wireframe` to check the triangles.
+   **Engine features** (lighting, shadows, fog, TAA, probes, High Contrast, ...) exist in every project: the table
+   "Engine features: how to turn each on" in `reference.md` gives the editor menu, the MCP call and the script API.
 4. **Verify what you built.** Visual work: `screenshot` (`view=orbit target_entity=<id>`, or `view=game`). Behaviour:
    `play` → `advance_time` (`press=["Space"]` / `hold=["W"]` to test input) → `screenshot` / `get_console` → `play action=stop`. A script crash is reported with
    file:line and stops only that script: fix it and run again.
@@ -37,8 +42,8 @@ done in this project yet; it lists every feature, every MCP tool and the scripti
 
 ## Limits to be honest about
 
-No lighting/shadows (lights are data only), no physics beyond `Scene::Raycast`, no audio, UI, particles, terrain
-or navigation yet. Don't fake them; name the gap and point to `ROADMAP.md`.
+No physics beyond `Scene::Raycast`, no audio, UI, particles, terrain or navigation yet; no ray tracing yet
+(Direct3D 12 is only detected). Lighting, shadows, fog and the rest are real: see the feature table in `reference.md`. Don't fake them; name the gap and point to `ROADMAP.md`.
 
 ## Style
 

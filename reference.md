@@ -2,7 +2,7 @@
 
 Tyr is a C++ game engine for Windows (Direct3D 11, Dear ImGui editor) built for large open-world
 games. This guide describes everything the engine can do today and how to do it. It ships next to the editor
-(`<engine>/bin/docs/TyrEngine.md`) and inside the `tyr-engine` skill. Engine version: 0.0.8.
+(`<engine>/bin/docs/TyrEngine.md`) and inside the `tyr-engine` skill. Engine version: 0.0.9.
 
 **Not built yet** (don't pretend otherwise; say so and suggest the roadmap): lighting and shadows (lights are
 data only and the viewport uses a simple fixed shading), physics and collision (only `Scene::Raycast` against
@@ -82,6 +82,13 @@ Directional Light, Point Light, Spot Light, Area Light`.
   (split above 256 bones), materials, embedded and external textures, skinning, animations and morph targets.
   Import scale lives in `<model>.meta` (Inspector, file selected). A model placed in a scene becomes an entity tree
   whose root has the Animator.
+- **Editable meshes** (`.tmesh`, the engine's own mesh asset): meshes modelled inside the engine, vertex by vertex
+  and triangle by triangle. Claude builds them with MCP `create_mesh` (from vertices + triangles, or starting from a
+  primitive) and changes them with `edit_mesh`: move / rotate / scale vertices, set positions, add vertices and
+  triangles, delete, flip, extrude, subdivide, weld, recompute normals (auto keeps hard edges, smooth, flat), project
+  UVs. Each `edit_mesh` call is one undo step. Editing a primitive or an imported mesh first copies it to
+  `Assets/Meshes/<name>.tmesh` for that entity (Inspector: "Make Editable"); a `.tmesh` is shared by every entity
+  using it. They behave like any model file: drag into the scene, materials per slot, packed into game builds.
 - **Textures**: PNG, JPG, TGA, BMP, PSD, GIF, HDR, DDS, TIFF, WebP and anything Windows Imaging can read.
 - **Materials**: per mesh slot. Types: Unlit, Standard (Metallic), Standard (Specular), Blinn-Phong, Lambert, Toon,
   Glass, Clear Coat, Cloth, Subsurface, Anisotropic. Blend: Opaque, Cutout, Transparent, Additive, Multiply.
@@ -159,6 +166,28 @@ Directional Light, Point Light, Spot Light, Area Light`.
   shadow atlas, cluster overflows; `measure_motion=orbit|lights` moves the camera or the local lights during the run.
   The shadow atlas holds 64 tiles (a point light takes 6): the nearest shadow-casting lights get them, the rest are
   lit without shadows. Window > Lighting shows the Scene/Game view GPU time.
+
+### Engine features: how to turn each on in any project
+
+Every feature below is part of the engine, in every project: nothing has to be installed or copied. Scene-wide
+settings are saved with each scene (a new scene starts with the defaults shown).
+
+| Feature | Default | Editor | MCP | Game script |
+|---|---|---|---|---|
+| HDR, exposure, tonemapper | on, 0 EV, ACES | Window > Lighting > Camera | `lighting exposure= tonemap=` | `Lighting::SetExposure` |
+| Sky and ambient light | on | Window > Lighting > Sky | `lighting sky= sky_color= ambient=` | `Lighting::SetSkyColor`, `SetAmbient` |
+| Sun shadows (cascades, soft) | on | Window > Lighting > Sun Shadows; light Inspector "Shadows" | `lighting shadows= shadow_distance= shadow_resolution= shadow_softness=` | — |
+| Point / spot / area lights + shadows | — | GameObject > Light; Inspector "Shadows" | `create_entity kind="Point Light"`, `update_entity light={shadows:true}` | `Entity::SetLightColor/Intensity/Range` |
+| Temporal AA | on | Window > Lighting > Camera > Temporal AA | `lighting taa=` | `Lighting::SetTemporalAA` |
+| Volumetric fog, god rays | off | Window > Lighting > Fog | `lighting fog=true fog_density=` | `Lighting::SetFogDensity` |
+| Reflection probes | none | GameObject > Reflection Probe | `create_entity kind="Reflection Probe"`, `update_entity probe={}` | — |
+| Normal / height maps, PBR materials | — | Inspector material section | `set_material textures={...} metallic= roughness=` | — |
+| Shader graphs | — | Assets > New Shader Graph; material "Shader Graph" | `write_shader_graph`, `set_material shader_graph=` | — |
+| High Contrast (accessibility) | off | Window > Lighting > Accessibility; Inspector Contrast Role | `lighting high_contrast=`, `update_entity contrast_role=` | `Lighting::SetHighContrast`, `SetContrastRole` |
+| Editable meshes (modelling) | — | Inspector mesh slot "Make Editable"; drag a `.tmesh` in | `create_mesh`, `read_mesh`, `edit_mesh` | — |
+| Visual scripts | — | Scripts > New Visual Script | `write_visual_script`, `compile_scripts` | (compiled to a script class) |
+| Debug views (light count, cascades) | off | Window > Lighting > Debug | `lighting debug_view=` | — |
+| Play / stop / step | — | toolbar ▶ ❚❚ ⏭ | `play action=play|stop|pause|resume`, `advance_time` | — |
 
 ## 5. C++ scripting (`tyr::`)
 
@@ -279,6 +308,9 @@ between frames, so the editor can stay in the background or minimized.
 | `delete_entities`, `duplicate_entity`, `select_entity` | |
 | `undo` | Undo/redo steps (yours and the user's). |
 | `save_scene`, `open_scene`, `new_scene` | Never discard unsaved work without `discard_unsaved=true` and the user's agreement. |
+| `create_mesh` | Model a new mesh: `positions` + `triangles` (clockwise from the front), or `from="Cube"`; saved as `Assets/Meshes/<name>.tmesh` and placed (`spawn=false`: asset only). |
+| `read_mesh` | An entity's mesh: counts, bounds, source, and `include=["vertices","triangles"]` lists, narrowed by `box` / `facing` / indices: find what to edit. |
+| `edit_mesh` | Vertex/triangle `operations` in order, all-or-nothing, one undo step: transform, set_positions, add_vertices, add_triangles, delete_triangles, delete_vertices, flip, extrude, subdivide, weld, recompute_normals, uv_project. |
 | `play` (`play/stop/pause/resume`), `advance_time` | Run and step the game deterministically, even minimized. `advance_time press=["Space"]` presses keys on the first frame, `hold=["W"]` holds them for the whole step: test input handling. |
 | `screenshot` | `view`: game, scene, orbit (yaw/pitch/distance around `target_entity`, or `position`+`look_at`), editor (whole UI). Rendered offscreen. Use it to check visual work. With temporal AA, `taa_frames` (default 16) frames converge first. `measure_gpu=N` times N frames (median/p95, light and shadow counts); `measure_motion=orbit|lights` moves things meanwhile; `image_after_motion=true` returns that run's last frame (ghosting check). |
 | `compile_scripts` | Compile and load scripts; returns errors with file:line. |
@@ -314,6 +346,10 @@ Never edit the open `.dscene` by hand while the editor runs: the editor would ov
   add_scripts=["X"]` → test in Play as above → `open_visual_script` to show it.
 - **Character with animation**: `instantiate_model` → `get_entity` (root) to read `animator.clips` →
   `update_entity animator={clip:"Run", playing:true}` or `entity.PlayAnimation("Run")` from a script.
+- **Model something** (a table, a ramp, a rock): `create_mesh name=Table from="Cube" scale=…` or with explicit
+  `positions`/`triangles` → `read_mesh include=["triangles"] facing=[0,1,0]` to find faces → `edit_mesh operations=[
+  {"op":"extrude","facing":[0,-1,0],"box":{...},"distance":0.7}, {"op":"transform","box":{...},"scale":0.8}]` →
+  `screenshot mode=wireframe` and `mode=shaded` to check → `set_material` → `save_scene`.
 - **Find something**: `list_entities name_contains="door"`.
 - **Ship it**: `build_game save_first=true` (ask the user first: builds take time).
 
