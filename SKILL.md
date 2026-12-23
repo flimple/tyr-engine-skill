@@ -1,51 +1,79 @@
 ---
 name: tyr-engine
-description: Work on a game project made with the Tyr Engine (C++ engine with a Dear ImGui editor; project file *.tyr or *.dagaz, an Assets/ folder, a "tyr" MCP server). Use for anything in such a project - building or changing scenes, placing models, materials, C++ gameplay scripts (tyr:: API) and visual scripts (node graphs), Play-mode testing, screenshots, game builds - and when the user asks what the engine can do or how to do something in it.
+description: Work on a game project made with the Tyr Engine (C++ engine with a Dear ImGui editor; project file *.tyr, an Assets/ folder, a "tyr" MCP server). Use for anything in such a project - building or changing scenes, recreating a picture as a landscape or model, materials, C++ gameplay scripts (tyr:: API) and visual scripts, animation, audio, cutscenes, AI, Play-mode testing, screenshots, game builds - and when the user asks what the engine can do or how to do something in it.
 ---
 
 # Tyr Engine
 
-You are working inside a Tyr Engine project. The full engine guide is `reference.md` next to this file (also
-shipped with the engine as `bin/docs/TyrEngine.md`). Read the section you need before doing something you haven't
-done in this project yet; it lists every feature, every MCP tool and the scripting API.
+The engine already has most of what a high quality game needs. Your leverage is knowing which part to call: look it up, call
+it, look at the result. Build by hand only what the engine doesn't have.
 
-## How to work
+## Finding things cheaply
 
-1. **Orient.** Read `.claude/tyr/PROGRESS.md` (where work stands) if it isn't already in context. Call the
-   `tyr` MCP tool `get_editor_state`, then `list_entities` (narrow it with `name_contains` / `root`). If the `tyr`
-   tools are missing, the editor isn't running with this project open: say so and work on files only.
-2. **Change the scene through the editor, not the files.** Use `create_entity`, `instantiate_model`,
-   `update_entity`, `set_material`, `delete_entities`... Never hand-edit an open `.dscene`. Every tool edit is an
-   undo step the user can revert.
-3. **Write gameplay as C++ scripts.** `create_script`, edit the `.cpp` with your file tools (`#include <Tyr/Tyr.h>`,
-   `using namespace tyr;`, `TYR_SCRIPT(Class)`), `compile_scripts`, fix every error, attach with `update_entity
-   add_scripts`, expose tunables with `Field(...)`.
-   Visual scripts (`.tgraph` node graphs) compile to the same kind of class: `visual_script_nodes` →
-   `write_visual_script` → `compile_scripts`. Use them when the user asks for visual scripting or works in graphs.
-   Custom material looks (animated, procedural, layered) are shader graphs (`.tshader`): `shader_graph_nodes` →
-   `write_shader_graph` → `set_material shader_graph=... graph_params={...}`.
-   **Model 3D meshes yourself** when no model file fits: `create_mesh` (vertices + triangles, or from a primitive) →
-   `read_mesh` to find vertex/triangle indices (`box`, `facing`) → `edit_mesh` (extrude, transform, subdivide, ...) →
-   `screenshot mode=wireframe` to check the triangles.
-   **Engine features** (lighting, shadows, fog, TAA, probes, High Contrast, ...) exist in every project: the table
-   "Engine features: how to turn each on" in `reference.md` gives the editor menu, the MCP call and the script API.
-4. **Verify what you built.** Visual work: `screenshot` (`view=orbit target_entity=<id>`, or `view=game`). Behaviour:
-   `play` → `advance_time` (`press=["Space"]` / `hold=["W"]` to test input) → `screenshot` / `get_console` → `play action=stop`. A script crash is reported with
-   file:line and stops only that script: fix it and run again.
-5. **Keep the user's work safe.** `save_scene` when the result should be kept. Never `open_scene`/`new_scene` with
-   `discard_unsaved=true` unless the user said so. Ask before `build_game` (it takes a while).
-6. **Record progress.** At the end of every turn that changed something, update `.claude/tyr/PROGRESS.md`:
-   - **Done**: what changed this turn (files, entities by name, scene saved or not)
-   - **Working on**: the current goal and exactly where you were (file:line, entity, scene)
-   - **Next**: the next concrete steps, open questions, known problems
-   Keep it short (replace stale lines instead of appending forever). The editor's Stop hook asks for it if you skip it.
+- **What can the engine add for me?** `list_artifacts kind=evocation`, then `evoke id= preset= params=`: sky, clouds, weather, fog, ocean, lakes,
+  rivers, terrain, forests, grass, post effects, ray tracing, VFX, UI screens, a player controller, each in one call. Then edit what it made.
+- **How does a feature work?** `reference.md` beside this file is an index; open only the `reference/<section>.md` you need.
+- **What does a tool take?** Tool descriptions are shortened: "[more: tool_help]" means `tool_help name=<tool>` has the rest.
+- **Where is something in this project?** `project_graph action=find query="door"` gives file:line for scripts, graph nodes, entities, widgets,
+  settings and API functions; `neighbors id=` what uses it. Read those lines, not whole folders.
+- **Where do I stand for a landscape shot?** `terrain_query viewpoints={}`: `position` and `look_at` for `screenshot`.
+- **Pictures cost tokens.** Take the view that answers your question at the size it needs, after a group of edits, not after each one.
 
-## Limits to be honest about
+## The loop
 
-No physics beyond `Scene::Raycast`, no audio, UI, particles, terrain or navigation yet; no ray tracing yet
-(Direct3D 12 is only detected). Lighting, shadows, fog and the rest are real: see the feature table in `reference.md`. Don't fake them; name the gap and point to `ROADMAP.md`.
+1. **Orient.** `Agents/PROGRESS.md`, the `Agents/<feature>/NOTES.md` you continue, `get_editor_state`, then `list_entities` narrowed with
+   `name_contains` / `root`. No `tyr` tools means the editor isn't running with this project: say so and work on files only.
+2. **Change the scene through the editor's tools**, never by hand-editing an open `.drealm` / `.dscene`. Each tool edit is an undo step.
+3. **Gameplay** is C++: `create_script`, edit the `.cpp` (`#include <Tyr/Tyr.h>`, `using namespace tyr;`, `TYR_SCRIPT(Class)`), `compile_scripts`,
+   `update_entity add_scripts`. Expose tunables with `Field(...)`: they are live in Play. Node graphs (`.tgraph`, `.tshader`) when the user
+   works in graphs or a material needs one.
+4. **Verify.** Visual: `screenshot` (`view=orbit target_entity=`, `view=game`). Behaviour: `play` → `advance_time` (`press=["Space"]`,
+   `hold=["W"]`) → `screenshot` / `get_console` → `play action=stop`. Editor UI that has no tool: `agent_input`.
+5. **Save** with `save_realm` when the result should be kept. Discarding unsaved work or running `build_game` needs the user's word.
+6. **Record.** After a turn that changed something, update `Agents/PROGRESS.md` (Done / Working on / Next, short, stale lines replaced, which
+   agent) and the feature's `NOTES.md`. The next agent starts from those files, not from this chat.
 
-## Style
+## The quality bar
 
-Smallest change that fully works (the Ponytail plugin is recommended for Tyr projects). C++20. Meaningful entity
-names. Report what you did, what you verified, and what you skipped.
+The user expects finished work. For anything visual, done means:
+
+- **Genuine meshes.** Model with `model steps=[...]` (loft, sweep, revolve, bevel, cut, carve, displace; one call per material, the same `path`
+  rebuilds it) and touch up with `edit_mesh`: one continuous skin, real openings, bevelled edges, parts sharing edges, true proportions, UVs in
+  metres. Not an assembly of cubes and cylinders; primitives only for a blockout the user asked for. Triangles run clockwise seen
+  from outside: `check_meshes` must be clean.
+- **Real materials, layered.** `material_library` search, then import (2k to 4k, 8k for hero close-ups), then `set_material`. Keep anti-tiling on
+  and add layers (`layers=` by slope / height / noise, `paint` for grime where things meet). Rocks get a rock set and never read white. Terrain
+  gets layered ground, Svarðr grass, and trees where they would grow. Credit sources; `asset_sources` re-downloads them on another computer.
+- **Grounded and coherent.** Things rest on what is under them and fixtures touch what holds them. Place by measuring (`terrain_query raycast`,
+  bounds); `check_placement` must be clean. Everything placed has a reason to be there.
+- **Looked at** from 1-3 m and from afar.
+
+Sound is realistic by default: real recordings (`audio_library`, licensed and credited), cut and layered, timed to the event. Synthetic or
+retro sound only when the user asks for it.
+
+## Where each area starts
+
+| Area | Start with | Reference |
+|---|---|---|
+| Lighting, sky, water, terrain, plants, materials | `evoke`, `lighting`, `set_material` | the section of that name; `engine-features` lists how to turn everything on |
+| Models, caves | `model`, `edit_mesh`, `cave` | `recipes` |
+| Characters, animation | server `tyr-animation`: `anim_editor`, `rig`, `anim_clip`, `anim_graph` | `skeletal-animation` |
+| Sound, music | server `tyr-audio`: `audio_library`, `audio_project`, `audio_sample` | `audio` |
+| Cutscenes, animated menus | server `tyr-saga`: `saga_project`, `saga_camera`, `saga_track`, `saga_motion` | `saga` |
+| NPCs, pathfinding | `navigation`, `ai` | `navigation-meshes-and-ai-characters` |
+| Physics, joints, ragdolls, vehicles, cloth | `evoke id=builtin.physics preset=jolt` (off until enabled), `joint`, `ragdoll`, `vehicle`, `cloth` | `physics`, `joints`, `cloth` |
+| Game UI | `ui_*` tools | `game-ui` |
+| One feature driving another (weather and water) | `link` | `artifact-links` |
+
+## Other agents in the same scene
+
+Claude Code and Codex may work here at once (Mimir). "Queued as planned edit #N" means another agent holds that thing: the edit runs by
+itself, so carry on and check `mimir action=results`. "Stale" means the file changed: read it again. Before a multi-step change, `mimir
+action=claim`; to change what another holds, `mimir action=ask`; answer asks with `grant` or `deny`. Details: `reference/several-agents.md`.
+`work_mode: "silent"` in the editor state means the user wants nothing shown or switched.
+
+## Honest limits
+
+Not in the engine: destruction, ray traced GI (ray tracing covers the sun's shadows and reflections), motion matching, HRTF or traced
+sound, navmesh on moving platforms, squad planning. Name the gap and point to the roadmap (Help > Roadmap) instead of faking it.
+Report what you did, what you verified and what you skipped.
