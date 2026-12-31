@@ -3,7 +3,7 @@
 GPU particles and projected decals (`src/scene/Vfx.*`, `src/render/VfxRender.inl`, the editor in `src/editor/VfxEditor.cpp`;
 research: `docs/specs/Particles, VFX and Decals Feature Research.pdf`).
 - **Effects** (`.tvfx`, JSON, usually `Assets/VFX/`, or `"preset:<name>"`): `name`, `duration`, `loop` and `emitters`, each with
-  the modules spawn (`rate`, `max_particles`, `delay`, `duration`, `bursts` [{time, count, cycles, interval}]), shape (`point`,
+  the modules spawn (`rate`, `max_particles`, `delay`, `duration`, `bursts` [{time, count, cycles, interval}]), shape (its place `offset`; `point`,
   `sphere`, `box`, `cone`, `disc`, `ring`; `radius`, `angle`, `size`, `surface`), initial ranges (`lifetime`, `speed`, `size`,
   `rotation`, `spin`, `color`, `direction`, `spread`, `inherit_velocity`), forces (`gravity`, `drag`, `wind`, `turbulence`,
   `turbulence_scale`, `orbit`, `attract`, `attract_point`), collision (`depth`: against the depth buffer, `plane`

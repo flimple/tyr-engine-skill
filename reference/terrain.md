@@ -47,7 +47,7 @@ saved), so shadows, ray tracing, picking, the water's shore field and every view
   temperature:-1}`; the peaks come up where the blobs are. `peaks` 0..1 (default 1) mixes in the rounded shape of versions before; a
   scene saved without the field loads with 0 and looks as it did, a tool call that sets `landform` without `peaks` sets it to 1.
 - **Biomes and masks** (spec 3.3 / 4): from the same fields - slope, curvature, drainage flow, altitude, `moisture`,
-  `temperature` (C at height 0, 6.5 C colder per km) and the water body over the terrain (beaches near its level):
+  `temperature` (C at height 0, 6.5 C colder per km) and the water body over the terrain (beaches near its level; one under 5 % of the terrain's area, a pond, sets none):
   beach, grassland, forest, mountain, alpine, desert, wetland, blended smoothly (an artist's `biome_sketch` image paints
   biomes by colour: beach #EED98C, grassland #8CCC4D, forest #1A7326, mountain #80736B, alpine white, desert #F29940,
   wetland #40738C; alpha = strength). They give each sample's material layer weights (rock / grass / dirt / sand),
@@ -85,7 +85,7 @@ saved), so shadows, ray tracing, picking, the water's shore field and every view
   so no grid repeats; normals rotate with their sample), `tile_contrast` 0..1 (sharper blends keep the texture's contrast),
   `projection` planar | biplanar | triplanar (steep faces; biplanar = the two strongest of the three, 2 samples), `far_scale`
   (distance blend by the texel footprint: far away each layer repeats this many times wider across a noisy band, one scale outside
-  the band; 1 = off; default 4), `macro_variation` 0..1 (brightness patches over tens of metres), `surface_detail` 0..1 (v0.1.86, default 1: layers over every
+  the band; 1 = off; default 4), `macro_variation` 0..1 (brightness patches over tens of metres), `beyond` off | auto | land, `beyond_relief` 0..3, `beyond_mountains`, `beyond_water`, `beyond_woods`, `beyond_mist` 0..1 and `beyond_seed` (the land from the border to the horizon: **To the horizon** under Sky), `surface_detail` 0..1 (v0.1.86, default 1: layers over every
   texture - rock is read again ~6x wider and ~4x finer, with dark crevices, moss on damp upward faces and muted lichen; dirt gets
   gravel, grass ground straw and soil), `turf` 0..1 (default 0.6: grass and soil on the ledges and gentler slopes of mountain /
   alpine ground, so the grass blades grow there too; 0 = bare rock), `parallax_depth` m (relief of the
@@ -157,7 +157,8 @@ saved), so shadows, ray tracing, picking, the water's shore field and every view
 - **Streaming and cost**: tile meshes are made on worker threads nearest-first (coarsest LOD for every tile first, so
   nothing is missing); full-detail meshes nobody drew for 20 s are released. `lod_distance` (m, default 160): full detail
   and the voxel range; each further LOD doubles it; `quality` low / medium / high / ultra scales it (x0.5 / 0.75 / 1 / 1.5)
-  and low drops the triplanar sampling. State: `get_entity` -> terrain.state (tiles by LOD, voxel tiles, chunk meshes, dug
+  and low drops the triplanar sampling. Past 0.9 to 1.5 times the triplanar range (some 150 to 240 m) the light, bare rock and hollows come from a picture of the whole map's shape
+  (one texel a sample, every second one above 2600 samples; made on a worker, 5.6 MB for 1025 samples a side) and no longer from the tile's coarse corners, so far ridges keep their edges. State: `get_entity` -> terrain.state (tiles by LOD, voxel tiles, chunk meshes, dug
   chunks, bake ms, save folder). A continuous flythrough (streaming live, as a player sees it): `screenshot measure_gpu=N
   measure_motion=path path=[[x,y,z], ...] speed=20` flies the camera along the points at 60 fps and adds wall-clock frame times
   (median / p95 / max) and the spikes over twice the median to the GPU numbers; frames end as a game's do (paced by the GPU,

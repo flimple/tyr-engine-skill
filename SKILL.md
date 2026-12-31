@@ -10,8 +10,8 @@ it, look at the result. Build by hand only what the engine doesn't have.
 
 ## Finding things cheaply
 
-- **What can the engine add for me?** `list_artifacts kind=evocation`, then `evoke id= preset= params=`: sky, clouds, weather, fog, ocean, lakes,
-  rivers, terrain, forests, grass, post effects, ray tracing, VFX, UI screens, a player controller, each in one call. Then edit what it made.
+- **What can the engine add for me?** `list_artifacts`: each system with its gems, the ready-made things to spawn (skies, clouds, weather, seas, landscapes,
+  single tree kinds, grass, forests, vehicles, cloth, fire, decals, UI screens, a player, brush-stroke and ink looks for the whole picture). `evoke id=<gem> preset=<look> params=`, then edit what it made.
 - **How does a feature work?** `reference.md` beside this file is an index; open only the `reference/<section>.md` you need.
 - **What does a tool take?** Tool descriptions are shortened: "[more: tool_help]" means `tool_help name=<tool>` has the rest.
 - **Where is something in this project?** `project_graph action=find query="door"` gives file:line for scripts, graph nodes, entities, widgets,

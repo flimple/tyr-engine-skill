@@ -7,10 +7,10 @@ Interaction Feature Research.pdf`.
 - **Placement** (spec 5): species rules, run in order as passes (canopy first: trees shade and block the understory).
   Each species: `kind` grass / plant / shrub / tree / rock / deadwood / aquatic, `model` (`gen:<generator>` - our own plant
   generator: pine, broadleaf, birch, palm, oak, maple, willow, acacia, cherry, jungle, corn, wildflowers, flowering_shrub, deadtree, bush,
-  fern, flower, tuft, rock, log, branch, stump, kelp, seagrass, reed, lily; `broadleaf_classic`, `birch_classic`, `palm_classic`,
+  fern, flower, tuft, rock, log, branch, stump, kelp, seagrass, reed, lily; `broadleaf_classic`, `birch_classic`, `pine_classic`, `palm_classic`,
   `bush_classic`, `fern_classic` keep the batch 8 models - or
   a model file / `entity:#<uid>` (or `entity:<name>`, rewritten to the uid on load)), `bark` (a project folder of PBR bark maps - `material_library action=import id=pine_bark` puts one in
-  `Assets/Textures/PolyHaven/pine_bark` - for its trunk and branches; `bark_size` m per tile; empty or missing: plain wood colour; leaves
+  `Assets/Textures/PolyHaven/pine_bark` - for its trunk and branches; `bark_size` m per tile; since v0.2.15 the tree presets name a set of their own and `update_entity vegetation` downloads the missing ones (2k; the first time ~10 s for a mixed forest); empty or missing: plain wood colour; leaves
   always get the built-in leaf texture: midrib, veins, margin, mottling, vein normals; the grown generators cut their leaves from
   their own leaf textures; rocks without a `bark` set take the terrain's own rock layer with its cracks,
   moss and lichen, v0.1.86), species presets (`{preset:"palm"}`: pine,
@@ -53,13 +53,19 @@ Interaction Feature Research.pdf`.
   colours the blades: wind (blue calm .. red 15 m/s, green gusts), interaction (red bent, green crushed, blue cut), weather (red wet,
   green snow, blue frost).
 - **Grown trees and cut-out leaves** (v0.1.95, `docs/specs/Rigged Trees, Wind Physics and Plant Variety - Design.md`): oak, maple,
-  birch, broadleaf, willow, acacia, cherry, jungle trees and bushes are grown in orders (trunk and leaders, limbs, branches, twigs), each
-  child leaving its parent at the species' angle on a golden-angle spiral, bending to the light and sagging under its weight, its radius
-  from the pipe model and its start inside the parent (closed joints). Leaves are cards cut out by the species' own generated leaf texture
+  birch, broadleaf, willow, acacia, cherry, jungle trees, pines and bushes are grown in orders (trunk and leaders, limbs, branches, twigs), each
+  child leaving its parent on a golden-angle spiral, its radius from the pipe model and its start inside the parent (closed joints).
+  **Branches bend** (v0.2.33): the leaders part one after another up the trunk, one of them carrying it on; a branch leaves close along
+  its parent and arcs out (a collar at the joint), bows under its own weight, turns its end up to the light, wanders slowly to all sides, turns a
+  little aside wherever a child leaves it, and steers out of its neighbours' shade into open space (a grid of how shaded each part of the
+  crown is). Each species has its own share of these (`PlantGrow.inl`, `GLevel`: `lift`, `sag`, `wander`, `crook`, `light`): oaks crooked,
+  maples smooth rising arcs, birches rising with hanging ends, cherries wide low boughs with their tips up, acacias zigzag under a level
+  umbrella, willows arching over and hanging. Pines: looser whorls, young boughs climbing, old ones bowed with upturned ends, a few dead
+  stubs under the crown; dead trees keep bent, snapped boughs. A tube gets its rings where it bends, none on straight stretches. Leaves are cards cut out by the species' own generated leaf texture
   (lobed oak, palmate maple, serrate birch, ovate cherry, lanceolate willow, acacia pinnae, palm leaflets, maize, fern pinnae, blossoms,
   daisy, poppy, cornflower, buttercup, lavender), folded along the midrib, fronts out of the crown and normals bent toward the crown's
   sphere (a crown lit as a volume), with a twig cluster card under them; reduced LOD = twig cluster cards, far = a cluster card pair per
-  branch, then the hull / impostor. Flutter is 0 where a leaf meets its twig (leaves never drift off: the old palms' "floating" leaflets).
+  branch, then the hull / impostor (the hull is a closed surface in the crown's own colour, a cherry's pink; v0.2.33: a leaf's cut-out had left it in rags). Flutter is 0 where a leaf meets its twig (leaves never drift off: the old palms' "floating" leaflets).
   Rig: trunk 3 bones, a bone per leader and limb, then the longest branches, up to 64; each bone carries the leaf area hanging off it;
   willow curtains and jungle lianas are rope chains (`VegBone::chain`). Palms are rebuilt: 24-32 fronds in two tiers plus hanging old
   ones, 64-80 leaflet pairs in a V on the rachis surface, a sheath round the crown, two bones per frond. Corn: a jointed stalk, arching

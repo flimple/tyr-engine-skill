@@ -3,7 +3,7 @@
 - **Water bodies** (Create > Water, Inspector > Add Component > Water, MCP `create_entity kind=Water` then
   `update_entity water={type, size, wave_scale, wind_override, seed, depth, absorption, scatter, turbidity, foam,
   roughness, swell_height, swell_direction, behind_color, phase, shading, deep_color, subsurface_color, subsurface,
-  sea_preset, cascade_gain, chop, fetch_km, spread, peak, roll, curls}`):
+  sea_preset, cascade_gain, chop, fetch_km, spread, peak, roll, curls, horizon}`):
   a rectangle of water (`size` m in x / z) whose still level is the entity's height. `type` = ocean,
   coastal, lake, river, pool or swamp sets a look and wave preset (fields given with it override it).
   **Sea presets** (ocean / coastal, Inspector "Sea", MCP `water={sea_preset}`): `globby_calm` (long round swells, the
@@ -11,7 +11,7 @@
   lines and sharp tops), `choppy`, `storm` (22 m/s, big ~130 m storm waves), `heavy_storm` (22 m/s, a young steep
   ~12 m sea, dark water), `long_swell` (4 m/s), `glassy` (2 m/s), `trade_winds`; lively, choppy and trade winds keep the
   scene's wind. Games switch them at runtime: `Water::SetSeaPreset(water, "heavy_storm")`, `Water::SeaPreset(water)`
-  (and `Water::SetSurf(water, 0..2)`: the waves breaking on its shores and reefs; `Water::SetCurls(water, false)`: no curls) (the sea changes at once; blend the wind for a gradual change). A preset sets the wave recipe - `cascade_gain` [swell 391 m, wind sea
+  (and `Water::SetSurf(water, 0..2)`: the waves breaking on its shores and reefs; `Water::SetCurls(water, true)`: curling waves, bugged and off by default) (the sea changes at once; blend the wind for a gradual change). A preset sets the wave recipe - `cascade_gain` [swell 391 m, wind sea
   67 m, chop 15 m], `chop` (horizontal displacement x the wind's), `fetch_km` (short = shorter, steeper waves),
   `spread` (cos^2s directional spread at the spectrum's peak; shorter waves spread wider by themselves. Higher = longer crest
   lines: presets 24-55), `peak` (0..0.4: crests higher and narrower than the troughs are deep, limited to ~4 std like a real sea; Globby
@@ -21,8 +21,10 @@
   22 m/s plunges) throws it farther and from higher (v0.0.91); waves shorter than ~85 m
   spill instead of curling (so boats ride them smoothly), and the lip is drawn within ~1.5 wavelengths of the camera. A thrown lip is a thin sheet: clear water (low `absorption` / `turbidity`) lets the sky through, murky water turns it green; Globby calm / Glassy 0, Lively 0.35, Storm 0.8,
   Heavy storm 1; buoyancy follows the wave's body, not the lip in the air). The curl (v0.0.98) is one sheet that rolls over without stretching: the front stands
-  up, the lip is thrown, curls round a tube and plunges (the crest surges forward ~2 amplitudes as it does; the trough ahead stays flat). `curls` (default true,
-  Inspector "Curls"; not part of the recipe, presets keep it): false = no curls at sea or in this body's surf - the same tall seas (e.g. `heavy_storm`) with
+  up, the lip is thrown, curls round a tube and plunges. Since v0.2.14 each breaker is a set wave: a swell of its own (~1.6 x the sea's height std, only over deep
+  water) that comes in, breaks at one point and peels along its crest at 0.85 of the wave's speed, open face ahead, white water behind (since v0.2.24 it throws once: ~2.5 s after the lip lands the roll is gone, a period later it is a low bore, then nothing; crests bend and break in sections since v0.2.17; `WaterBreakEventAt`,
+  `WaterSetWave` in Water.h = `BreakEventAt`, `SetWaveAt` in Shaders.h: keep the two in step); buoyancy and `Water::HeightAt` have the wave, not the lip (the crest surges forward ~2 amplitudes as it does; the trough ahead stays flat). `curls` (**bugged**, so false by default since v0.2.37, in older scenes too;
+  Inspector "Curling Waves"; not part of the recipe, presets keep it): false = no curls at sea or in this body's surf - the same tall seas (e.g. `heavy_storm`) with
   their whitecaps and foam, no lip or tube. In hard wind (8 m/s up, full at 22 m/s) wave faces are veined with thin foam lines that ride
   the water, stretched downwind, and the finest ripples step back so the big waves carry the look (v0.0.96) - plus the swell, a wind override
   and the foam (oceans: also the deep / sub-surface colours; Heavy storm: dark grey-teal water, thin crests glowing green,
@@ -61,7 +63,8 @@
   by its density (dense: white with small holes, thin: only the bubble walls), it makes the surface matte (no glints
   through foam) and lightens the water around it to the sub-surface colour (aerated water)
   as it drifts; no whitecaps below 4 m/s wind. `Water::At(...).foam` reports the same birth. **Spray**: GPU droplets
-  (and a few mist puffs) thrown up where crests fold hard and stand high and from the rims of moving floaters, torn
+  (and a few mist puffs) thrown up where crests fold hard and stand high, from the rims of moving floaters, and where a rising wave
+  front meets a rock, post or pier (a burst along the side the sea runs into, by the wave's height: metres high in a storm; a beach is no wall), torn
   downwind, falling back into the sea; each view simulates its own around its camera (120 m), in wave time, so a
   screenshot after `advance_time` shows it. Cosmetic; automatic on ocean / coastal water with whitecaps. Gameplay queries over FFT water sum the 512 strongest components (within ~10 % of the drawn height; see
   the `water_error` debug view). Debug views (`lighting debug_view=`): `water_cascades`, `water_foam`, `water_error`.
@@ -136,11 +139,11 @@
   **Fluid box** (Inspector > Add Component > Fluid Box, MCP `update_entity fluid_box=16`, scripts `Water::SetFluidBox(e, size)`,
   0 = off; script API v12): a real 3D fluid simulation (FLIP, 64 x 40 x 64 cells, up to 196 000 particles) in the sea round the
   entity, 6-48 m wide (16 m: 25 cm cells). Waves climb, wrap and run off rocks, posts and floaters, dropped things punch a hole
-  and throw a crown; the open sea drives it at its sides and from below, and the water's surface takes its shape, so no edge shows.
+  and throw a crown; the open sea drives it at its sides and from below, and the water's surface takes its shape, blended in a rounded square (its corners stay the open sea), so no edge shows.
   In ocean / coastal bodies, high water quality, one at a time: the nearest to the camera within 120 m. Put it where the
   camera looks closely and switch it off elsewhere (a few ms of GPU). Walls are what the shore field sees from above (0.5 m: no
   overhangs, no thin rails) and hull boxes. Floaters feel it (v0.0.91): its water round each hull (height and slope, read back from
-  the GPU a frame or two late, only while a view draws the box) lifts and tilts them; `Water::HeightAt`, medium / low quality and a
+  the GPU a frame or two late, only while a view draws the box) lifts and tilts them (centre it on the rock or post itself: in open water it only adds ripples); `Water::HeightAt`, medium / low quality and a
   server have the ordinary sea there.
   **Caustics and underwater** (automatic, every body): the bottom and anything under the surface seen through the water
   carries moving caustics (brighter in the shallows, fading with depth and distance; part of the sun's light in the mesh shading: smooth normals, soft shadows; from the sea nearest the camera, within 80 m). With the camera under a body's

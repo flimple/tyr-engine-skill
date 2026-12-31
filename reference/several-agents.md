@@ -35,7 +35,8 @@
   (Agents > Mimir): a Chat tab (one conversation of every agent, over one Mimir input that routes jobs to free agents, or an input per
   agent) and an Options tab (work list, claims and planned edits, each agent's settings). A job from the Mimir input arrives as a message ending "(From Mimir, job #N ...)".
   A message starting "(From Mimir, planning only ...)" asks you to turn a request into tasks (v0.1.90: the cheapest free agent is asked): call no
-  tool, answer with only the JSON array it asks for; Mimir routes each task by its keywords.
+  tool, answer with only the JSON array it asks for; Mimir routes each task by its keywords. The split waits for the user's OK in the panel
+  and is kept in the project (`Config/MimirSplit.json`) until it is answered, also across a restart (v0.2.31).
 - **Dialogs agents open** (v0.1.88): a question or a save / open / import dialog opened by `agent_input` is drawn inside the editor
   (`dialog_open` in the state): shoot the window, then click its buttons or type the path. Dialogs the user opens stay Windows' own. An
   agent's cursor can't press "Allow once" or turn permissions off: that is the user's answer to give.

@@ -1,13 +1,18 @@
 ## 9. Recipes
 
 - **Find where something is** (a feature, a setting, the script that moves the door, the node that sets the colour): `project_graph action=find query="door"` → `neighbors id=...` (what it calls, which entities run it) → read only the lines at `at` (or `open id=` to show the user).
-- **Use an engine feature** (water, clouds, weather, fog, terrain, forests, post, ray tracing, UI): `list_artifacts kind=evocation` → `evoke id=water.ocean
+- **Use an engine feature** (sky, water, terrain, trees, physics, effects, UI): `list_artifacts` → `evoke id=water.ocean
   preset=storm params={"quality":"medium"}` → edit what it made (`update_entity water={...}`, `lighting ...`) → `screenshot`.
   A raft-like game: `evoke water.ocean medium_quality` + `clouds.volumetric` + `weather.system`, then its own shader. Check `present`
   first for once-per-world artifacts (a second ocean or cloud layer is rarely meant).
-  Project evocations: JSON files in `Assets/Artifacts/<name>.tevocation` with `{id, name, category, description, edit, icon, once, presets:
-  {default:{var:value}}, steps:[{tool, args}], version, notes:[{version, date, notes:[{text, image}]}]}` (`"${var}"` = a preset variable,
-  `"$entity0"` = the first entity a step created; `image` = a picture path relative to the project, newest version first).
+  Third-party gems: `evoke id=<gem> preset= params= save_gem="Red oak"`, or JSON files in `Assets/Gems/<name>.tgem` with `{artifact (the one it sits on, or any
+  gem's id), id, name, group, description, edit, icon, status, once, presets: {default:{var:value}}, steps:[{tool, args}], version, notes:[{version, date,
+  notes:[{text, image}]}]}` (`"${var}"` = a preset variable, `"$entity0"` = the first entity a step created; `image` = a picture path relative to the project,
+  newest version first; a `.jpg` of the same name beside the file is its picture in the window). A cut of an engine gem needs no steps: `{artifact, id, name,
+  from: "vegetation.species", vars: {species: [{preset:"oak", name:"red_oak", tint:[1,0.5,0.3]}]}}` (`look` / `looks` take some of its presets).
+  The same JSON without `artifact` in `Assets/Artifacts/<name>.tevocation` is an artifact of its own.
+  Engine side: recipes (presets, steps) are in `src/editor/Artifacts.cpp`; `src/editor/Gems.cpp` sorts them into artifacts and gems, once per name, with `status`
+  for unfinished ones. A new recipe shows as an artifact of its own until it is sorted in. Ids never change: a renamed or moved one keeps its old id working.
   **Every artifact has its own version and patch notes, a picture per note** (Tyr Artifacts > Patch notes; `list_artifacts id=` gives
   `version` + `latest`, `notes=true` all versions). Engine artifacts: `docs/artifacts/notes.json` (each note names the benchmark
   image its picture is cut from; `python tools/make_artifact_previews.py` writes them; the build fails when an artifact has no

@@ -66,6 +66,8 @@ API (all in namespace `tyr`):
   `Lightning/SetLightning(perMinute)`, `Strike()`, `StrikeCount()`, `ThunderCount()`, `LastStrikePosition()`,
   `LastStrikeDistance()`, `SecondsSinceStrike()`, `Flash()`, `Scheduled/SetSchedule(on, interval, transition)`,
   `Weight/SetWeight(WeatherPreset, weight)`. Thunder: `if (Weather::ThunderCount() != heard) { heard = ...; PlayThunder(); }`. Play-mode changes revert on Stop.
+  Weather events (v42): `SendEvent(preset, seconds, fromDegrees, radius)`, `SendEventTo(preset, place, ...)`, `StopEvent(id, seconds)`, `LookForEvents(from)`, `EventId/EventPreset/EventStrength/EventPosition/EventRadius/
+  EventDistance/EventArrives(index)`, `ThunderLoudness()`, `ThunderDistance()`, `ThunderPosition()`.
 - `Entity::ContrastRole/SetContrastRole(Role::Player | Ally | Enemy | Interactive | None)`: High Contrast coloring.
 - `Scene::Find(name)`, `Scene::Raycast(origin, dir, &dist)` (closest mesh hit).
 - `Realm::` (script API v33; section 3): `Load(path, LoadOptions{ mode = Mode::Additive | Single | Merge, async, hidden,

@@ -17,7 +17,8 @@ files with validation).
   faceMovement, turnSpeed, areaCost, doors / jumps / ladders / swim, enabled; agents are a DetourCrowd with avoidance); Nav Link
   (`nav_link`: an off-mesh link from the entity to `end` in its space, `area` jump (an arc), ladder (a climb), door (closable
   in Play) or ground, `bidirectional`, `radius`); Nav Volume (`nav_volume`: `kind` area (marks an area), obstacle (cuts a hole;
-  it moves in Play and the tiles under it are rebuilt) or bounds (limits the bake), `size`).
+  it moves in Play and the tiles under it are rebuilt) or bounds (limits the bake), `size`). See it: `navigation action=debug_view show=[filled, mesh, links]`,
+  then any `screenshot` with view orbit or scene.
 - **At runtime**: obstacles, terrain digs near agents or the camera, Vegetation that streams in or is felled and realms that
   load or unload rebuild only the tiles they touch (`tilesPerFrame` a frame). Agents with a skeletal Animation get the graph
   parameters `speed` (m/s), `turn` (degrees a second), `jump` and `climb` (1 on such a link) each frame; a graph without them

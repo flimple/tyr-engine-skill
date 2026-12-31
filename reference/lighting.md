@@ -21,6 +21,17 @@
   The same values drive depth of field (aperture, sensor width + field of view = focal length) and motion blur
   (shutter angle) as those land. `lighting` returns `camera_ev`. Debug view `exposure`: the exposed image in stops from
   middle gray (blue -4, green 0, red +4, white clipped; one-stop bands).
+- **Art styles** (v0.2.45, batch 18; artifact `render.art_styles`, one gem per look: `evoke id=art.oil_paint`; Window > Lighting > Art Style; MCP
+  `lighting art_style=`; scripts `Lighting::SetPost("art_style", 6)`, 0 = none, then in the order below): the finished picture painted or inked again,
+  stroke by stroke, in any scene as it is. Paint: `oil_paint` (short upright dabs), `impasto` (thick broad strokes with bristle ridges). Ink on paper:
+  `sponge` (round blots), `sharp_cutoff` (two tones, rough edge), `directional_strokes` (engraving lines along the form), `cross_hatch`, `stipple`
+  (dots), `contour_ink` (wandering marbled lines), `ink_wash` (black with a grey wash).
+  Knobs: `art_stroke` size, `art_tone` (+ lighter: less ink), `art_color` (0 ink on paper .. 1 the ink style over the scene's own colours; for paint 0 =
+  grey), `art_outline` px, `art_ink` / `art_paper` colours, `art_amount`. For one place only (a dream, a painting one walks into) put the same keys in a
+  post volume. Ink reads the light, not the colour, and sets its middle tone from the whole picture, so it fits day and dusk as it is.
+  Strokes lie in each object's own space, so they stay on what moves or is animated; plants, water and the sky carry them in the world. They keep their
+  size on screen. Menus and HUD stay plain; grain and vignette go on top. The first use of a look compiles its shader (a few seconds, the plain picture
+  meanwhile; built games bring them ready). Costs 0.6 to 3 ms at 720p, 1.4 to 5.4 ms at 1080p (paint most, wash and lines least).
 - **Film and lens** (batch 6; Window > Lighting > Film and Lens, MCP `lighting grain= grain_size= grain_fps= vignette=
   chromatic_aberration= lens_distortion= letterbox= sharpen= halation=`, scripts `Lighting::SetPost("grain", 0.3f)`; all
   off by default): one pass on the display image after TAA / DLSS / FXAA, so the upscaler never sees grain. Grain
@@ -74,7 +85,8 @@
   layers, fog beams 10 steps; low - 4 mips, sun flare only, 4 taps, no depth of field / halation / fringes / sharpen /
   lens dirt, 4 cookie layers, no fog beams. `bypass` (A/B, editor session only) switches effects off in every view to
   find the one washing out or smearing the image: bloom, auto_exposure, grade, flares, motion_blur, depth_of_field,
-  film, screen_effects, fog, beams, taa, clouds, halation, lens_dirt. Post debug views: `velocity` (motion vectors),
+  film, screen_effects, fog, beams, taa, clouds, halation, lens_dirt; and shadow_reuse, a speed-up: with it named the two far
+  sun shadow cascades are drawn every frame (compare the picture, or the average frame time: a median hides it). Post debug views: `velocity` (motion vectors),
   `coc` (depth of field), `bloom` (the chain alone), `flares` (alone on black), `reactive` (TAA's reactive mask),
   `clipping` (magenta = clipped / at the HDR peak, blue = crushed black).
 - **Reactive mask** (batch 6, automatic with TAA): the scene before transparents and particles is kept; where they
