@@ -1,0 +1,40 @@
+{
+ "at": "2026-12-31T20:18:01Z",
+ "tasks": [
+  {
+   "id": "hamr",
+   "name": "Hamr humans",
+   "where": "cloud",
+   "state": "building"
+  },
+  {
+   "id": "optimize",
+   "name": "Whiter sea foam",
+   "where": "pc",
+   "state": "review"
+  },
+  {
+   "id": "art-styles",
+   "name": "Brush and ink styles",
+   "where": "pc",
+   "state": "review"
+  },
+  {
+   "id": "cross-play",
+   "name": "Android build",
+   "where": "pc",
+   "state": "building"
+  },
+  {
+   "id": "nights",
+   "name": "Night skies",
+   "where": "pc",
+   "state": "review"
+  }
+ ],
+ "snapshot": {
+  "file": "snap-20261231-191743.jpg",
+  "caption": "northern lights, five looks",
+  "at": "2026-12-31T19:17:43Z"
+ }
+}
